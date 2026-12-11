@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QBO vs Woo Reconciliation</title>
+<style>
+  :root{color-scheme:light;--bg:#f4f7f5;--card:#ffffff;--line:#dfe7e2;--ink:#203129;--mute:#68776f;--green:#23845f;--green-soft:rgba(35,132,95,.10);--red:#c84b43;--red-soft:rgba(200,75,67,.10)}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 400px at 20% -10%,#e7f2ec 0,transparent 70%),var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Inter,system-ui,Arial,sans-serif;min-height:100vh;display:flex}
+  .side{flex:none;width:240px;padding:22px 14px;background:#183026;border-right:1px solid #34584a;position:sticky;top:0;height:100vh}
+  .side p{display:none}
+  .nv{display:flex;align-items:center;padding:11px 14px;border-radius:8px;color:#a3bbae;font-weight:600;margin-bottom:6px;cursor:default}
+  .nv.on{background:#2a5440;color:#eaf4ee}
+  .main{flex:1;min-width:0}
+  @media(max-width:760px){body{display:block}.side{width:auto;height:auto;position:static;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 12px}.side p{display:none}.nv{margin:0;white-space:nowrap}}
+  .wrap{max-width:1200px;margin:0 auto;padding:22px 20px 36px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+  .logo{width:38px;height:38px;border-radius:12px;background:var(--green);color:#ffffff;display:grid;place-items:center;font-weight:800}
+  h1{font-size:19px;margin:0;line-height:1.2}
+  header small{color:var(--mute);font-size:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+  .filter-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .filter-tab{appearance:none;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:10px 12px;text-align:left;font:inherit;cursor:pointer}
+  .filter-tab:hover{border-color:var(--green)}
+  .filter-tab.selected{border:2px solid var(--green);background:var(--green-soft);padding:9px 11px}
+  .filter-tab b{display:block;font-size:13px}
+  .filter-tab span{display:block;margin-top:2px;color:var(--mute);font-size:12px}
+  .filter-tab.selected span{color:var(--green);font-weight:700}
+  .up{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}
+  .uc{padding:18px}
+  .hd{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+  .ic{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--green-soft);color:var(--green)}
+  .hd b{display:block;font-size:16px}
+  .hd span{color:var(--mute);font-size:12.5px}
+  .dz{position:relative;border:1px dashed var(--line);border-radius:12px;background:rgba(95,212,160,.04);padding:22px 12px;text-align:center}
+  .dz:hover{border-color:var(--green)}
+  .dz i{display:block;font-style:normal;font-size:18px;color:var(--mute)}
+  .dz b{display:block;margin-top:6px}
+  .dz small{display:block;color:var(--mute);font-size:12px;margin:2px 0 12px}
+  .dz em{display:inline-block;font-style:normal;font-weight:600;padding:7px 16px;border-radius:8px;background:#edf3ef;border:1px solid var(--line)}
+  .dz input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  .st{margin-top:12px;color:var(--mute);font-size:13px}
+  .st:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#bdc9c1;margin-right:8px}
+  .st.ok{color:var(--ink)}.st.ok:before{background:var(--green)}
+  .bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .bar b{font-size:14px}
+  select{margin-left:auto;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:13px}
+  .scroll{overflow-x:auto;max-width:100%}
+  table{border-collapse:collapse;width:100%;min-width:1100px}
+  td.nm{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  th,td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+  th{background:#edf3ef;color:var(--mute);font-size:12px;font-weight:600}
+  tbody tr:hover{background:rgba(35,132,95,.05)}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.bad td{background:var(--red-soft)}
+  tr.bad td.d{color:var(--red);font-weight:700}
+  .empty{padding:28px;text-align:center;color:var(--mute)}
+  @media(max-width:760px){.filter-tabs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="side">
+  <p>WORKSPACE</p>
+  <div class="nv on">Reconciliation</div>
+  <div class="nv">Reports</div>
+  <div class="nv">Settings</div>
+</nav>
+<div class="main"><div class="wrap">
+  <header>
+    <div><h1>QBO vs Woo Reconciliation</h1><small>Upload both reports to compare tax by order</small></div>
+  </header>
+  <div class="up">
+    <div class="card uc">
+      <div class="hd"><div class="ic">&#9636;</div><div><b>QuickBooks report</b><span>Accounting transactions and tax liability accounts</span></div></div>
+      <div class="dz"><i>&#8593;</i><b>Drop QuickBooks file here</b><small>Excel workbook (.xlsx, .xls) or CSV file</small><em>Browse files</em><input type="file" id="f1" accept=".xlsx,.xls,.csv"></div>
+      <div class="st" id="s1">No file uploaded</div>
+    </div>
+    <div class="card uc">
+      <div class="hd"><div class="ic">&#9636;</div><div><b>WooCommerce orders</b><span>Order IDs, statuses, state and tax amounts</span></div></div>
+      <div class="dz"><i>&#8593;</i><b>Drop WooCommerce file here</b><small>Excel workbook (.xlsx, .xls) or CSV file</small><em>Browse files</em><input type="file" id="f2" accept=".xlsx,.xls,.csv"></div>
+      <div class="st" id="s2">No file uploaded</div>
+    </div>
+  </div>
+  <div class="card" id="res" style="display:none">
+    <div class="filter-tabs" aria-label="Reconciliation filters">
+      <button class="filter-tab selected" type="button" data-filter="all"><b>All Records</b><span id="count-all">0 records</span></button>
+      <button class="filter-tab" type="button" data-filter="matched"><b>Matched</b><span id="count-matched">0 records</span></button>
+      <button class="filter-tab" type="button" data-filter="missing"><b>Missing in QB</b><span id="count-missing">0 records</span></button>
+      <button class="filter-tab" type="button" data-filter="mismatch"><b>Tax Mismatch</b><span id="count-mismatch">0 records</span></button>
+    </div>
+    <div class="bar"><b>Reconciliation</b><select id="st"></select></div>
+    <div class="scroll" id="out"></div>
+  </div>
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(n) ? null : n; };
+const key = v => String(v ?? '').trim();
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+// QBO transaction report: skip titles/section rows; keep rows whose Num holds "...Order#12345"
+function parseQbo(rows) {
+  const h = rows.findIndex(r => r.some(c => norm(c) === 'transaction date'));
+  if (h < 0) return [];
+  const H = rows[h].map(norm), iN = H.indexOf('num'), iA = H.indexOf('account name'), iM = H.indexOf('amount');
+  const g = new Map();
+  rows.slice(h + 1).forEach(r => {
+    const m = String(r[iN] ?? '').match(/^(.*?)#\s*(\d+)/);
+    if (!m) return;
+    const o = g.get(m[2]) || {no: m[2], num: m[1].trim(), names: [], amt: 0};
+    const nm = String(r[iA] ?? '').trim();
+    if (nm && !o.names.includes(nm)) o.names.push(nm);
+    o.amt += num(r[iM]) || 0;
+    g.set(m[2], o);
+  });
+  return [...g.values()];
+}
+
+function reconcile(qboRows, wooRows) {
+  const woo = new Map(), wh = wooRows.findIndex(r => r.some(c => ['order number', 'order num'].includes(norm(c))));
+  const wH = wh < 0 ? [] : wooRows[wh].map(norm);
+  const col = (...names) => wH.findIndex(c => names.includes(c));
+  const iK = col('order number', 'order num'), iT = col('order total tax amount'),
+        iS = col('state code (shipping)'), iB = col('state code (billing)', 'state code');
+  if (wh >= 0) wooRows.slice(wh + 1).forEach(r => { const k = key(r[iK]); if (k && !woo.has(k)) woo.set(k, r); });
+  return parseQbo(qboRows).map(q => {
+    const w = woo.get(q.no), amt = Math.round(q.amt * 100) / 100, tot = w ? num(w[iT]) : null;
+    return {
+      no: q.no, num: q.num, name: q.names.join('; '), amt,
+      state: w ? (String(w[iS] ?? '').trim() || String(w[iB] ?? '').trim()) : '', tot,
+      diff: tot != null ? Math.round((amt - tot) * 100) / 100 : null
+    };
+  });
+}
+
+const f2 = v => v == null ? '' : v.toFixed(2);
+let rows = [];
+let filterTab = 'all';
+const isBad = r => r.diff != null && Math.abs(r.diff) > 0.004;
+const isMatched = r => !!r.state && !isBad(r);
+const isMissing = r => !r.state;
+const recordLabel = n => `${n} ${n === 1 ? 'record' : 'records'}`;
+function draw() {
+  const sel = $('st').value;
+  const data = rows.filter(r => {
+    const matchesState = sel === '' || (sel === '__none' ? !r.state : r.state === sel);
+    const matchesTab = filterTab === 'all' ||
+      (filterTab === 'matched' && isMatched(r)) ||
+      (filterTab === 'missing' && isMissing(r)) ||
+      (filterTab === 'mismatch' && isBad(r));
+    return matchesState && matchesTab;
+  });
+  let h = '<table><thead><tr><th>Order No</th><th>Num</th><th>Full Name</th><th class="n">Sum of Amount</th><th>State</th><th class="n">Tax (Order Total)</th><th class="n">Diff</th><th>Status</th></tr></thead><tbody>';
+  data.forEach(r => {
+    const bad = isBad(r);
+    h += `<tr${bad ? ' class="bad"' : ''}><td>${esc(r.no)}</td><td>${esc(r.num)}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="n">${f2(r.amt)}</td><td>${esc(r.state)}</td><td class="n">${f2(r.tot)}</td><td class="n d">${f2(r.diff)}</td><td>${!r.state ? 'Not Found in QB' : bad ? 'Unmatched' : 'Matched'}</td></tr>`;
+  });
+  $('out').innerHTML = h + '</tbody></table>' + (data.length ? '' : '<div class="empty">No rows</div>');
+}
+function render(data) {
+  rows = data;
+  const prev = $('st').value, states = [...new Set(data.map(r => r.state).filter(Boolean))].sort();
+  $('st').innerHTML = '<option value="">All states</option>' + states.map(s => `<option>${esc(s)}</option>`).join('') +
+    (data.some(r => !r.state) ? '<option value="__none">No Woo match</option>' : '');
+  if ([...$('st').options].some(o => o.value === prev)) $('st').value = prev;
+  $('count-all').textContent = recordLabel(data.length);
+  $('count-matched').textContent = recordLabel(data.filter(isMatched).length);
+  $('count-missing').textContent = recordLabel(data.filter(isMissing).length);
+  $('count-mismatch').textContent = recordLabel(data.filter(isBad).length);
+  $('res').style.display = '';
+  draw();
+}
+$('st').onchange = draw;
+document.querySelectorAll('.filter-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    filterTab = tab.dataset.filter;
+    document.querySelectorAll('.filter-tab').forEach(button => button.classList.toggle('selected', button.dataset.filter === filterTab));
+    draw();
+  });
+});
+
+const read = f => new Promise(res => {
+  const fr = new FileReader();
+  fr.onload = e => { const wb = XLSX.read(e.target.result, {type: 'array'}); res(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''})); };
+  fr.readAsArrayBuffer(f);
+});
+async function run() {
+  if (!$('f1').files[0] || !$('f2').files[0]) return;
+  render(reconcile(await read($('f1').files[0]), await read($('f2').files[0])));
+}
+$('f1').onchange = $('f2').onchange = run;
+['1','2'].forEach(n => $('f' + n).addEventListener('change', e => { const f = e.target.files[0]; $('s' + n).textContent = f ? f.name : 'No file uploaded'; $('s' + n).className = 'st' + (f ? ' ok' : ''); }));
+/*SAMPLE*/
+</script>
+</body>
+</html>

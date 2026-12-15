@@ -10,11 +10,11 @@
   body{margin:0;background:radial-gradient(900px 400px at 20% -10%,#e7f2ec 0,transparent 70%),var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",Inter,system-ui,Arial,sans-serif;min-height:100vh;display:flex}
   .side{flex:none;width:240px;padding:22px 14px;background:#183026;border-right:1px solid #34584a;position:sticky;top:0;height:100vh}
   .side p{display:none}
-  .nv{display:flex;align-items:center;padding:11px 14px;border-radius:8px;color:#a3bbae;font-weight:600;margin-bottom:6px;cursor:default}
+  .nv{display:flex;align-items:center;padding:11px 14px;border-radius:8px;color:#a3bbae;font-weight:600;margin-bottom:6px;cursor:pointer}
   .nv.on{background:#2a5440;color:#eaf4ee}
   .main{flex:1;min-width:0}
   @media(max-width:760px){body{display:block}.side{width:auto;height:auto;position:static;display:flex;gap:6px;align-items:center;overflow-x:auto;padding:10px 12px}.side p{display:none}.nv{margin:0;white-space:nowrap}}
-  .wrap{max-width:1200px;margin:0 auto;padding:22px 20px 36px}
+  .wrap{width:100%;max-width:none;margin:0;padding:22px clamp(16px,2vw,28px) 36px}
   header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
   .logo{width:38px;height:38px;border-radius:12px;background:var(--green);color:#ffffff;display:grid;place-items:center;font-weight:800}
   h1{font-size:19px;margin:0;line-height:1.2}
@@ -27,6 +27,20 @@
   .filter-tab b{display:block;font-size:13px}
   .filter-tab span{display:block;margin-top:2px;color:var(--mute);font-size:12px}
   .filter-tab.selected span{color:var(--green);font-weight:700}
+  .state-error-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .state-error-summary b{font-size:13px}
+  #state-error-list{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .state-error-state{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+  .state-error-state:hover{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+  .state-error-state.selected{border-color:var(--green);background:var(--green);color:#ffffff}
+  .state-error-empty{color:var(--mute);font-size:12px}
+  .state-error-details{display:flex;flex-direction:column;gap:6px;padding:10px 16px;border-bottom:1px solid var(--line);background:#f7faf8}
+  .state-error-details[hidden]{display:none}
+  .state-error-details-heading{font-size:13px;font-weight:700}
+  .state-error-detail-grid{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px 20px}
+  .state-error-detail{display:flex;flex-direction:column;gap:2px}
+  .state-error-detail span{color:var(--mute);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .state-error-detail strong{font-size:12px;overflow-wrap:anywhere}
   .up{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:16px}
   .uc{padding:18px}
   .hd{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
@@ -45,28 +59,74 @@
   .st.ok{color:var(--ink)}.st.ok:before{background:var(--green)}
   .bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .bar b{font-size:14px}
-  select{margin-left:auto;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:13px}
+  select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:13px}
+  .record-filters{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .record-filters label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+  .record-filters input{width:160px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:13px}
+  .record-filters input:focus,.record-filters select:focus{outline:none;border-color:var(--green)}
+  .record-filters[hidden]{display:none}
   .scroll{overflow-x:auto;max-width:100%}
   table{border-collapse:collapse;width:100%;min-width:1100px}
-  td.nm{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  td.nm{max-width:none;overflow-wrap:anywhere}
   th,td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
   th{background:#edf3ef;color:var(--mute);font-size:12px;font-weight:600}
   tbody tr:hover{background:rgba(35,132,95,.05)}
   td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   tr.bad td{background:var(--red-soft)}
+  tr.mapping-mismatch td{background:var(--red-soft)}
   tr.bad td.d{color:var(--red);font-weight:700}
   .empty{padding:28px;text-align:center;color:var(--mute)}
-  @media(max-width:760px){.filter-tabs{grid-template-columns:1fr}}
+  #out table{min-width:0;table-layout:fixed}
+  #out th,#out td{white-space:normal;overflow-wrap:anywhere}
+  #out th:nth-child(1),#out td:nth-child(1){width:10%}
+  #out th:nth-child(2),#out td:nth-child(2){width:10%}
+  #out th:nth-child(3),#out td:nth-child(3){width:24%}
+  #out th:nth-child(4),#out td:nth-child(4){width:13%}
+  #out th:nth-child(5),#out td:nth-child(5){width:8%}
+  #out th:nth-child(6),#out td:nth-child(6){width:14%}
+  #out th:nth-child(7),#out td:nth-child(7){width:8%}
+  #out th:nth-child(8),#out td:nth-child(8){width:13%}
+  .column-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:2px;flex-wrap:wrap}
+  .column-filter-trigger{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:7px;background:#f7faf8;color:var(--mute);font:inherit;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+  .column-filter-trigger svg{width:16px;height:16px}
+  .column-filter-trigger:hover,.column-filter-trigger[aria-expanded="true"]{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+  .column-filter-trigger:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .column-filter-trigger.active{border-color:var(--green);background:var(--green);color:#ffffff}
+  @media(max-width:760px){#out th:nth-child(5){padding-left:0;padding-right:0}.column-filter-trigger{width:24px;height:24px}}
+  @media(max-width:360px){.column-filter-trigger{width:22px;height:22px}}
+  #column-filter-menu{position:fixed;z-index:1000;display:flex;flex-direction:column;width:min(280px,calc(100vw - 48px));max-height:min(380px,calc(100vh - 24px));padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);box-shadow:0 8px 24px rgba(32,49,41,.16);color:var(--ink);font:13px/1.45 "Segoe UI",Inter,system-ui,Arial,sans-serif}
+  #column-filter-menu[hidden]{display:none}
+  .column-filter-search{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:#ffffff;color:var(--ink);font:inherit}
+  .column-filter-select-all,.column-filter-option{display:flex;align-items:center;gap:8px;padding:6px 4px;cursor:pointer}
+  .column-filter-select-all{border-bottom:1px solid var(--line)}
+  .column-filter-select-all input,.column-filter-option input{flex:none;margin:0}
+  .column-filter-options{overflow-y:auto;min-height:32px;margin:4px 0;border-bottom:1px solid var(--line)}
+  .column-filter-option[hidden]{display:none}
+  .column-filter-option span{overflow-wrap:anywhere}
+  .column-filter-empty{padding:8px 4px;color:var(--mute)}
+  .column-filter-menu-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+  .column-filter-menu-actions button{padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:#ffffff;color:var(--ink);font:inherit;cursor:pointer}
+  .column-filter-menu-actions button:hover{border-color:var(--green)}
+  .column-filter-menu-actions .column-filter-done{border-color:var(--green);background:var(--green);color:#ffffff}
+  #state-page{display:none;margin:0;max-width:none}
+  #state-page .card{width:100%}
+  #state-page .card{overflow:hidden}
+  #state-page h2{margin:0;padding:18px 20px;font-size:18px;border-bottom:1px solid var(--line)}
+  .state-table{min-width:0;width:100%}
+  .state-table th:nth-child(1),.state-table td:nth-child(1){width:90px;text-align:right}
+  .state-table th:nth-child(2),.state-table td:nth-child(2){width:180px}
+  .state-table td,.state-table th{white-space:normal}
+  @media(max-width:760px){.filter-tabs{grid-template-columns:1fr}.bar{flex-wrap:wrap}.record-filters{flex-wrap:wrap;margin-left:0}}
 </style>
 </head>
 <body>
 <nav class="side">
   <p>WORKSPACE</p>
-  <div class="nv on">Reconciliation</div>
-  <div class="nv">Reports</div>
-  <div class="nv">Settings</div>
+  <div class="nv on" id="nav-reconciliation">Sales Tax Reconciliation</div>
+  <div class="nv">Tax Cloud</div>
+  <div class="nv" id="nav-states">List of States</div>
 </nav>
-<div class="main"><div class="wrap">
+<div class="main" id="reconciliation-main"><div class="wrap" id="reconciliation-page">
   <header>
     <div><h1>QBO vs Woo Reconciliation</h1><small>Upload both reports to compare tax by order</small></div>
   </header>
@@ -85,12 +145,40 @@
   <div class="card" id="res" style="display:none">
     <div class="filter-tabs" aria-label="Reconciliation filters">
       <button class="filter-tab selected" type="button" data-filter="all"><b>All Records</b><span id="count-all">0 records</span></button>
-      <button class="filter-tab" type="button" data-filter="matched"><b>Matched</b><span id="count-matched">0 records</span></button>
+      <button class="filter-tab" type="button" data-filter="incorrect"><b>Incorrect Only</b><span id="count-incorrect">0 records</span></button>
       <button class="filter-tab" type="button" data-filter="missing"><b>Missing in QB</b><span id="count-missing">0 records</span></button>
       <button class="filter-tab" type="button" data-filter="mismatch"><b>Tax Mismatch</b><span id="count-mismatch">0 records</span></button>
     </div>
-    <div class="bar"><b>Reconciliation</b><select id="st"></select></div>
+    <div class="state-error-summary">
+      <b>State-wise Error Summary</b>
+      <div id="state-error-list"></div>
+    </div>
+    <div class="state-error-details" id="state-error-details" hidden aria-live="polite">
+      <div class="state-error-details-heading" id="selected-state-error-count"></div>
+      <div class="state-error-detail-grid">
+        <div class="state-error-detail"><span>Selected State</span><strong id="selected-state-name"></strong></div>
+        <div class="state-error-detail"><span>Expected Account</span><strong id="selected-state-account"></strong></div>
+      </div>
+    </div>
+    <div class="bar">
+      <b>Reconciliation</b>
+      <div class="record-filters" id="record-filters">
+        <label>Full Name <input type="text" id="full-name-filter" placeholder="Filter name"></label>
+        <label>State <select id="st"></select></label>
+      </div>
+    </div>
     <div class="scroll" id="out"></div>
+  </div>
+</div></div>
+<div class="main" id="state-main" style="display:none"><div class="wrap" id="state-page">
+  <div class="card">
+    <h2>List of States</h2>
+    <div class="scroll">
+      <table class="state-table">
+        <thead><tr><th>Serial No.</th><th>Woo State</th><th>Account</th></tr></thead>
+        <tbody id="state-table-body"></tbody>
+      </table>
+    </div>
   </div>
 </div></div>
 
@@ -101,6 +189,83 @@ const norm = s => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[$,\s]/g, '').replace(/^\((.*)\)$/, '-$1')); return isNaN(n) ? null : n; };
 const key = v => String(v ?? '').trim();
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+const stateMappings = [
+  ['AL','Alabama','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['AR','Arkansas','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['AZ','Arizona','Sales Tax Payable:Arizona Department of Revenue Payable'],
+  ['CA','California','Sales Tax Payable:California Department of Tax and Fee Administration Payable'],
+  ['CO','Colorado','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['CT','Connecticut','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['DE','Delaware','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['FL','Florida','Sales Tax Payable:Florida Department of Revenue Payable'],
+  ['GA','Georgia','Sales Tax Payable:Georgia Department of Revenue Payable'],
+  ['HI','Hawaii','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['IA','Iowa','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['ID','Idaho','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['IL','Illinois','Sales Tax Payable:Illinois Department of Revenue Payable'],
+  ['IN','Indiana','Sales Tax Payable:Indiana Department of Revenue Payable'],
+  ['KS','Kansas','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['KY','Kentucky','Sales Tax Payable:Kentucky Department of Revenue Payable'],
+  ['LA','Louisiana','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['MA','Massachusetts','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['MD','Maryland','Sales Tax Payable:Comptroller of Maryland Payable'],
+  ['MI','Michigan','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['MN','Minnesota','Sales Tax Payable:Minnesota Department of Revenue Payable'],
+  ['MO','Missouri','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['MS','Mississippi','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['MT','Montana','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['NC','North Carolina','Sales Tax Payable:North Carolina Department of Revenue Payable'],
+  ['ND','North Dakota','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['NE','Nebraska','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['NJ','New Jersey','Sales Tax Payable:New Jersey Division of Taxation Payable'],
+  ['NV','Nevada','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['NY','New York','Sales Tax Payable:New York Department of Taxation and Finance Payable'],
+  ['OH','Ohio','Sales Tax Payable:Ohio Department of Taxation Payable'],
+  ['OK','Oklahoma','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['PA','Pennsylvania','Sales Tax Payable:Pennsylvania Department of Revenue Payable'],
+  ['RI','Rhode Island','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['SC','South Carolina','Sales Tax Payable:California Department of Tax and Fee Administration Payable'],
+  ['TN','Tennessee','Sales Tax Payable:Tennessee Department of Revenue Payable'],
+  ['TX','Texas','Sales Tax Payable:Texas State Comptroller Payable'],
+  ['UT','Utah','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['VA','Virginia','Sales Tax Payable:Virginia Department of Taxation Payable'],
+  ['WA','Washington','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['WI','Wisconsin','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['WV','West Virginia','Sales Tax Payable:Out Of Scope Agency Payable'],
+  ['WY','Wyoming','Sales Tax Payable:Out Of Scope Agency Payable']
+];
+
+const stateAccounts = new Map(stateMappings.map(([state, , account]) => [state, account]));
+const stateNames = new Map(stateMappings.map(([state, stateName]) => [state, stateName]));
+function matchesMappedAccount(state, fullName) {
+  const expected = stateAccounts.get(String(state ?? '').trim().toUpperCase());
+  if (!expected) return true;
+  const acceptedNames = new Set([norm(expected), norm(expected.slice(expected.lastIndexOf(':') + 1))]);
+  const actualNames = String(fullName ?? '').split(';').map(norm).filter(Boolean);
+  return actualNames.length > 0 && actualNames.every(name => acceptedNames.has(name));
+}
+const isMappingMismatch = row => !matchesMappedAccount(row.state, row.name);
+
+$('state-table-body').innerHTML = stateMappings.map(([state, stateName, account], index) =>
+  `<tr><td>${index + 1}</td><td>${esc(state)} – ${esc(stateName)}</td><td>${esc(account)}</td></tr>`
+).join('');
+
+$('nav-reconciliation').addEventListener('click', () => {
+  $('reconciliation-main').style.display = '';
+  $('state-page').style.display = 'none';
+  $('state-main').style.display = 'none';
+  $('nav-reconciliation').classList.add('on');
+  $('nav-states').classList.remove('on');
+});
+
+$('nav-states').addEventListener('click', () => {
+  $('reconciliation-main').style.display = 'none';
+  $('state-page').style.display = 'block';
+  $('state-main').style.display = '';
+  $('nav-states').classList.add('on');
+  $('nav-reconciliation').classList.remove('on');
+});
 
 // QBO transaction report: skip titles/section rows; keep rows whose Num holds "...Order#12345"
 function parseQbo(rows) {
@@ -140,47 +305,300 @@ function reconcile(qboRows, wooRows) {
 const f2 = v => v == null ? '' : v.toFixed(2);
 let rows = [];
 let filterTab = 'all';
+let selectedErrorState = null;
+const columnFilters = {name: null, state: null};
+let openFilter = null;
+let filterMenu = null;
+let filterMenuItems = [];
 const isBad = r => r.diff != null && Math.abs(r.diff) > 0.004;
-const isMatched = r => !!r.state && !isBad(r);
 const isMissing = r => !r.state;
 const recordLabel = n => `${n} ${n === 1 ? 'record' : 'records'}`;
-function draw() {
+const filterOptionLabel = value => value === '' ? '(Blanks)' : value;
+
+function filteredRows(excludeColumn = null) {
   const sel = $('st').value;
-  const data = rows.filter(r => {
-    const matchesState = sel === '' || (sel === '__none' ? !r.state : r.state === sel);
+  const nameFilter = norm($('full-name-filter').value);
+  return rows.filter(r => {
+    const matchesName = filterTab !== 'all' || nameFilter === '' || norm(r.name).includes(nameFilter);
+    const matchesState = filterTab !== 'all' || sel === '' || (sel === '__none' ? !r.state : r.state === sel);
     const matchesTab = filterTab === 'all' ||
-      (filterTab === 'matched' && isMatched(r)) ||
+      (filterTab === 'incorrect' && isMappingMismatch(r) &&
+        (selectedErrorState === null || String(r.state ?? '').trim().toUpperCase() === selectedErrorState)) ||
       (filterTab === 'missing' && isMissing(r)) ||
       (filterTab === 'mismatch' && isBad(r));
-    return matchesState && matchesTab;
+    const matchesNameColumn = excludeColumn === 'name' || columnFilters.name === null || columnFilters.name.has(r.name);
+    const matchesStateColumn = excludeColumn === 'state' || columnFilters.state === null || columnFilters.state.has(r.state);
+    return matchesName && matchesState && matchesTab && matchesNameColumn && matchesStateColumn;
   });
-  let h = '<table><thead><tr><th>Order No</th><th>Num</th><th>Full Name</th><th class="n">Sum of Amount</th><th>State</th><th class="n">Tax (Order Total)</th><th class="n">Diff</th><th>Status</th></tr></thead><tbody>';
+}
+
+function closeColumnFilter() {
+  if (openFilter) {
+    const trigger = document.querySelector(`[data-column-filter="${openFilter}"]`);
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+  if (filterMenu) filterMenu.remove();
+  filterMenu = null;
+  filterMenuItems = [];
+  openFilter = null;
+}
+
+function columnValues(column) {
+  return [...new Set(filteredRows(column).map(r => column === 'name' ? r.name : r.state))]
+    .sort((a, b) => filterOptionLabel(a).localeCompare(filterOptionLabel(b)));
+}
+
+function syncColumnFilterMenu() {
+  if (!filterMenu) return;
+  const search = norm(filterMenu.querySelector('.column-filter-search').value);
+  const selected = columnFilters[openFilter];
+  const visibleItems = [];
+  filterMenuItems.forEach(item => {
+    item.label.hidden = !norm(item.labelText).includes(search);
+    if (!item.label.hidden) visibleItems.push(item);
+  });
+  filterMenu.querySelector('.column-filter-empty').hidden = visibleItems.length > 0;
+  visibleItems.forEach(item => {
+    item.input.checked = selected === null || selected.has(item.value);
+  });
+  const selectAll = filterMenu.querySelector('.column-filter-select-all input');
+  const selectedVisible = visibleItems.filter(item => selected === null || selected.has(item.value)).length;
+  selectAll.checked = visibleItems.length > 0 && selectedVisible === visibleItems.length;
+  selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleItems.length;
+}
+
+function updateColumnFilter(column, values, include) {
+  const selected = columnFilters[column] === null
+    ? new Set(columnValues(column))
+    : new Set(columnFilters[column]);
+  values.forEach(value => {
+    if (include) selected.add(value);
+    else selected.delete(value);
+  });
+  columnFilters[column] = selected.size === columnValues(column).length ? null : selected;
+  draw();
+  syncColumnFilterMenu();
+}
+
+function openColumnFilter(column, trigger) {
+  if (openFilter === column) {
+    closeColumnFilter();
+    return;
+  }
+  closeColumnFilter();
+  openFilter = column;
+
+  const menu = document.createElement('div');
+  menu.id = 'column-filter-menu';
+  menu.setAttribute('role', 'group');
+  menu.setAttribute('aria-label', `${column === 'name' ? 'Full Name' : 'State'} filter`);
+
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.className = 'column-filter-search';
+  search.placeholder = 'Search values';
+  search.setAttribute('aria-label', `Search ${column === 'name' ? 'Full Name' : 'State'} values`);
+  menu.appendChild(search);
+
+  const selectAllLabel = document.createElement('label');
+  selectAllLabel.className = 'column-filter-select-all';
+  const selectAll = document.createElement('input');
+  selectAll.type = 'checkbox';
+  selectAllLabel.appendChild(selectAll);
+  selectAllLabel.appendChild(document.createTextNode('Select All'));
+  menu.appendChild(selectAllLabel);
+
+  const options = document.createElement('div');
+  options.className = 'column-filter-options';
+  const values = columnValues(column);
+  filterMenuItems = values.map(value => {
+    const label = document.createElement('label');
+    label.className = 'column-filter-option';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    const labelText = filterOptionLabel(value);
+    const text = document.createElement('span');
+    text.textContent = labelText;
+    label.appendChild(input);
+    label.appendChild(text);
+    options.appendChild(label);
+    return {value, labelText, label, input};
+  });
+  const empty = document.createElement('div');
+  empty.className = 'column-filter-empty';
+  empty.textContent = 'No matching values';
+  options.appendChild(empty);
+  menu.appendChild(options);
+
+  const actions = document.createElement('div');
+  actions.className = 'column-filter-menu-actions';
+  const clear = document.createElement('button');
+  clear.type = 'button';
+  clear.textContent = 'Clear Filter';
+  clear.addEventListener('click', () => {
+    columnFilters[column] = null;
+    draw();
+    syncColumnFilterMenu();
+  });
+  const done = document.createElement('button');
+  done.type = 'button';
+  done.className = 'column-filter-done';
+  done.textContent = 'Done';
+  done.addEventListener('click', closeColumnFilter);
+  actions.appendChild(clear);
+  actions.appendChild(done);
+  menu.appendChild(actions);
+
+  search.addEventListener('input', syncColumnFilterMenu);
+  selectAll.addEventListener('change', () => {
+    const searchText = norm(search.value);
+    const visibleValues = filterMenuItems
+      .filter(item => norm(item.labelText).includes(searchText))
+      .map(item => item.value);
+    updateColumnFilter(column, visibleValues, selectAll.checked);
+  });
+  filterMenuItems.forEach(item => {
+    item.input.addEventListener('change', () => {
+      updateColumnFilter(column, [item.value], item.input.checked);
+    });
+  });
+
+  filterMenu = menu;
+  document.body.appendChild(menu);
+  trigger.setAttribute('aria-expanded', 'true');
+  const triggerRect = trigger.getBoundingClientRect();
+  const menuRect = menu.getBoundingClientRect();
+  const below = triggerRect.bottom + 4;
+  const top = below + menuRect.height <= window.innerHeight - 8
+    ? below
+    : Math.max(8, triggerRect.top - menuRect.height - 4);
+  const left = Math.max(12, Math.min(triggerRect.left, document.documentElement.clientWidth - menuRect.width - 12));
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
+  syncColumnFilterMenu();
+  search.focus();
+}
+
+function draw() {
+  $('record-filters').hidden = filterTab !== 'all';
+  document.querySelectorAll('.state-error-state').forEach(button => {
+    const selected = button.dataset.errorState === selectedErrorState;
+    button.classList.toggle('selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  renderSelectedStateDetails();
+  const data = filteredRows();
+  const filterHeader = (column, label) =>
+    `<div class="column-filter-heading"><span>${label}</span><button class="column-filter-trigger${columnFilters[column] === null ? '' : ' active'}" type="button" data-column-filter="${column}" aria-label="Filter ${label}" aria-expanded="${openFilter === column}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 3h12L9.5 8.2v4.3l-3 1.5V8.2L2 3z" fill="currentColor"/></svg></button></div>`;
+  let h = `<table><thead><tr><th>Order No</th><th>Num</th><th>${filterHeader('name', 'Full Name')}</th><th class="n">Sum of Amount</th><th>${filterHeader('state', 'State')}</th><th class="n">Tax (Order Total)</th><th class="n">Diff</th><th>Status</th></tr></thead><tbody>`;
   data.forEach(r => {
     const bad = isBad(r);
-    h += `<tr${bad ? ' class="bad"' : ''}><td>${esc(r.no)}</td><td>${esc(r.num)}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="n">${f2(r.amt)}</td><td>${esc(r.state)}</td><td class="n">${f2(r.tot)}</td><td class="n d">${f2(r.diff)}</td><td>${!r.state ? 'Not Found in QB' : bad ? 'Unmatched' : 'Matched'}</td></tr>`;
+    const mappingMismatch = isMappingMismatch(r);
+    const rowClass = [bad && 'bad', mappingMismatch && 'mapping-mismatch'].filter(Boolean).join(' ');
+    h += `<tr${rowClass ? ` class="${rowClass}"` : ''}><td>${esc(r.no)}</td><td>${esc(r.num)}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="n">${f2(r.amt)}</td><td>${esc(r.state)}</td><td class="n">${f2(r.tot)}</td><td class="n d">${f2(r.diff)}</td><td>${!r.state ? 'Not Found in QB' : bad ? 'Unmatched' : 'Matched'}</td></tr>`;
   });
   $('out').innerHTML = h + '</tbody></table>' + (data.length ? '' : '<div class="empty">No rows</div>');
 }
+function renderStateErrorSummary() {
+  const counts = new Map();
+  rows.forEach(row => {
+    if (!isMappingMismatch(row)) return;
+    const state = String(row.state ?? '').trim().toUpperCase();
+    if (state) counts.set(state, (counts.get(state) || 0) + 1);
+  });
+
+  const list = $('state-error-list');
+  list.replaceChildren();
+  if (!counts.size) {
+    const empty = document.createElement('span');
+    empty.className = 'state-error-empty';
+    empty.textContent = 'No account mapping errors';
+    list.appendChild(empty);
+    return;
+  }
+  [...counts.entries()].sort(([a], [b]) => a.localeCompare(b)).forEach(([state, count]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'state-error-state';
+    button.dataset.errorState = state;
+    button.setAttribute('aria-pressed', 'false');
+    button.textContent = `${state} – ${count} ${count === 1 ? 'error' : 'errors'}`;
+    list.appendChild(button);
+  });
+}
+function renderSelectedStateDetails() {
+  const details = $('state-error-details');
+  if (!selectedErrorState) {
+    details.hidden = true;
+    return;
+  }
+  const stateName = stateNames.get(selectedErrorState);
+  const expectedAccount = stateAccounts.get(selectedErrorState);
+  if (!stateName || !expectedAccount) {
+    details.hidden = true;
+    return;
+  }
+  const errorCount = rows.filter(row =>
+    String(row.state ?? '').trim().toUpperCase() === selectedErrorState && isMappingMismatch(row)
+  ).length;
+  $('selected-state-error-count').textContent =
+    `${selectedErrorState} – ${errorCount} ${errorCount === 1 ? 'Error' : 'Errors'}`;
+  $('selected-state-name').textContent = `${selectedErrorState} – ${stateName}`;
+  $('selected-state-account').textContent = expectedAccount;
+  details.hidden = false;
+}
 function render(data) {
   rows = data;
+  selectedErrorState = null;
+  columnFilters.name = null;
+  columnFilters.state = null;
+  closeColumnFilter();
   const prev = $('st').value, states = [...new Set(data.map(r => r.state).filter(Boolean))].sort();
   $('st').innerHTML = '<option value="">All states</option>' + states.map(s => `<option>${esc(s)}</option>`).join('') +
     (data.some(r => !r.state) ? '<option value="__none">No Woo match</option>' : '');
   if ([...$('st').options].some(o => o.value === prev)) $('st').value = prev;
   $('count-all').textContent = recordLabel(data.length);
-  $('count-matched').textContent = recordLabel(data.filter(isMatched).length);
+  $('count-incorrect').textContent = recordLabel(data.filter(isMappingMismatch).length);
   $('count-missing').textContent = recordLabel(data.filter(isMissing).length);
   $('count-mismatch').textContent = recordLabel(data.filter(isBad).length);
   $('res').style.display = '';
+  renderStateErrorSummary();
   draw();
 }
 $('st').onchange = draw;
+$('full-name-filter').oninput = draw;
+$('out').addEventListener('click', e => {
+  const trigger = e.target.closest('[data-column-filter]');
+  if (trigger) openColumnFilter(trigger.dataset.columnFilter, trigger);
+});
+document.addEventListener('pointerdown', e => {
+  if (!filterMenu || filterMenu.contains(e.target) || e.target.closest('[data-column-filter]')) return;
+  closeColumnFilter();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && filterMenu) closeColumnFilter();
+});
 document.querySelectorAll('.filter-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     filterTab = tab.dataset.filter;
+    selectedErrorState = null;
     document.querySelectorAll('.filter-tab').forEach(button => button.classList.toggle('selected', button.dataset.filter === filterTab));
     draw();
   });
+});
+$('state-error-list').addEventListener('click', e => {
+  const button = e.target.closest('.state-error-state');
+  if (!button) return;
+  const state = button.dataset.errorState;
+  selectedErrorState = selectedErrorState === state ? null : state;
+  filterTab = 'incorrect';
+  $('st').value = '';
+  $('full-name-filter').value = '';
+  columnFilters.name = null;
+  columnFilters.state = null;
+  closeColumnFilter();
+  document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.toggle('selected', tab.dataset.filter === filterTab));
+  draw();
 });
 
 const read = f => new Promise(res => {
@@ -191,6 +609,7 @@ const read = f => new Promise(res => {
 async function run() {
   if (!$('f1').files[0] || !$('f2').files[0]) return;
   render(reconcile(await read($('f1').files[0]), await read($('f2').files[0])));
+  $('res').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 $('f1').onchange = $('f2').onchange = run;
 ['1','2'].forEach(n => $('f' + n).addEventListener('change', e => { const f = e.target.files[0]; $('s' + n).textContent = f ? f.name : 'No file uploaded'; $('s' + n).className = 'st' + (f ? ' ok' : ''); }));

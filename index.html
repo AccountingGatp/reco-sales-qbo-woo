@@ -29,6 +29,8 @@
   .filter-tab.selected span{color:var(--green);font-weight:700}
   .state-error-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .state-error-summary b{font-size:13px}
+  .group-department-toggle{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap;cursor:pointer}
+  .group-department-toggle input{margin:0;accent-color:var(--green)}
   #state-error-list{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .state-error-state{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
   .state-error-state:hover{border-color:var(--green);background:var(--green-soft);color:var(--green)}
@@ -86,6 +88,11 @@
   #out th:nth-child(6),#out td:nth-child(6){width:14%}
   #out th:nth-child(7),#out td:nth-child(7){width:8%}
   #out th:nth-child(8),#out td:nth-child(8){width:13%}
+  .department-subtotal td{background:#edf3ef;font-weight:600;cursor:pointer}
+  .department-subtotal:hover td{background:var(--green-soft)}
+  .department-chevron{display:inline-block;width:1em;color:var(--green)}
+  .department-count{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:999px;background:var(--green-soft);color:var(--green);font-size:11px;font-weight:600;white-space:nowrap}
+  .grand-total td{background:#edf3ef;font-weight:700;border-top:2px solid var(--green)}
   .column-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:2px;flex-wrap:wrap}
   .column-filter-trigger{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:7px;background:#f7faf8;color:var(--mute);font:inherit;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
   .column-filter-trigger svg{width:16px;height:16px}
@@ -152,6 +159,7 @@
     <div class="state-error-summary">
       <b>State-wise Error Summary</b>
       <div id="state-error-list"></div>
+      <label class="group-department-toggle"><input type="checkbox" id="group-by-department">Group By Department</label>
     </div>
     <div class="state-error-details" id="state-error-details" hidden aria-live="polite">
       <div class="state-error-details-heading" id="selected-state-error-count"></div>
@@ -276,11 +284,11 @@ function parseQbo(rows) {
   rows.slice(h + 1).forEach(r => {
     const m = String(r[iN] ?? '').match(/^(.*?)#\s*(\d+)/);
     if (!m) return;
-    const o = g.get(m[2]) || {no: m[2], num: m[1].trim(), names: [], amt: 0};
-    const nm = String(r[iA] ?? '').trim();
-    if (nm && !o.names.includes(nm)) o.names.push(nm);
+    const name = String(r[iA] ?? '').trim();
+    const groupKey = JSON.stringify([m[2], name]);
+    const o = g.get(groupKey) || {no: m[2], num: m[1].trim(), name, amt: 0};
     o.amt += num(r[iM]) || 0;
-    g.set(m[2], o);
+    g.set(groupKey, o);
   });
   return [...g.values()];
 }
@@ -295,7 +303,7 @@ function reconcile(qboRows, wooRows) {
   return parseQbo(qboRows).map(q => {
     const w = woo.get(q.no), amt = Math.round(q.amt * 100) / 100, tot = w ? num(w[iT]) : null;
     return {
-      no: q.no, num: q.num, name: q.names.join('; '), amt,
+      no: q.no, num: q.num, name: q.name, amt,
       state: w ? (String(w[iS] ?? '').trim() || String(w[iB] ?? '').trim()) : '', tot,
       diff: tot != null ? Math.round((amt - tot) * 100) / 100 : null
     };
@@ -306,12 +314,16 @@ const f2 = v => v == null ? '' : v.toFixed(2);
 let rows = [];
 let filterTab = 'all';
 let selectedErrorState = null;
-const columnFilters = {name: null, state: null};
+const columnFilters = {name: null, state: null, status: null};
+let columnFilterDraft = null;
+const collapsedDepartments = new Set();
+let groupByDepartment = false;
 let openFilter = null;
 let filterMenu = null;
 let filterMenuItems = [];
 const isBad = r => r.diff != null && Math.abs(r.diff) > 0.004;
 const isMissing = r => !r.state;
+const statusFor = r => !r.state ? 'Not Found in QB' : isMappingMismatch(r) ? 'Wrong Department' : isBad(r) ? 'Unmatched' : 'Matched';
 const recordLabel = n => `${n} ${n === 1 ? 'record' : 'records'}`;
 const filterOptionLabel = value => value === '' ? '(Blanks)' : value;
 
@@ -328,7 +340,8 @@ function filteredRows(excludeColumn = null) {
       (filterTab === 'mismatch' && isBad(r));
     const matchesNameColumn = excludeColumn === 'name' || columnFilters.name === null || columnFilters.name.has(r.name);
     const matchesStateColumn = excludeColumn === 'state' || columnFilters.state === null || columnFilters.state.has(r.state);
-    return matchesName && matchesState && matchesTab && matchesNameColumn && matchesStateColumn;
+    const matchesStatusColumn = excludeColumn === 'status' || columnFilters.status === null || columnFilters.status.has(statusFor(r));
+    return matchesName && matchesState && matchesTab && matchesNameColumn && matchesStateColumn && matchesStatusColumn;
   });
 }
 
@@ -340,18 +353,19 @@ function closeColumnFilter() {
   if (filterMenu) filterMenu.remove();
   filterMenu = null;
   filterMenuItems = [];
+  columnFilterDraft = null;
   openFilter = null;
 }
 
 function columnValues(column) {
-  return [...new Set(filteredRows(column).map(r => column === 'name' ? r.name : r.state))]
+  return [...new Set(filteredRows(column).map(r => column === 'name' ? r.name : column === 'state' ? r.state : statusFor(r)))]
     .sort((a, b) => filterOptionLabel(a).localeCompare(filterOptionLabel(b)));
 }
 
 function syncColumnFilterMenu() {
   if (!filterMenu) return;
   const search = norm(filterMenu.querySelector('.column-filter-search').value);
-  const selected = columnFilters[openFilter];
+  const selected = columnFilterDraft[openFilter];
   const visibleItems = [];
   filterMenuItems.forEach(item => {
     item.label.hidden = !norm(item.labelText).includes(search);
@@ -368,15 +382,14 @@ function syncColumnFilterMenu() {
 }
 
 function updateColumnFilter(column, values, include) {
-  const selected = columnFilters[column] === null
+  const selected = columnFilterDraft[column] === null
     ? new Set(columnValues(column))
-    : new Set(columnFilters[column]);
+    : new Set(columnFilterDraft[column]);
   values.forEach(value => {
     if (include) selected.add(value);
     else selected.delete(value);
   });
-  columnFilters[column] = selected.size === columnValues(column).length ? null : selected;
-  draw();
+  columnFilterDraft[column] = selected.size === columnValues(column).length ? null : selected;
   syncColumnFilterMenu();
 }
 
@@ -387,17 +400,23 @@ function openColumnFilter(column, trigger) {
   }
   closeColumnFilter();
   openFilter = column;
+  columnFilterDraft = {
+    name: columnFilters.name === null ? null : new Set(columnFilters.name),
+    state: columnFilters.state === null ? null : new Set(columnFilters.state),
+    status: columnFilters.status === null ? null : new Set(columnFilters.status)
+  };
 
   const menu = document.createElement('div');
   menu.id = 'column-filter-menu';
   menu.setAttribute('role', 'group');
-  menu.setAttribute('aria-label', `${column === 'name' ? 'Full Name' : 'State'} filter`);
+  const columnLabel = column === 'name' ? 'Full Name' : column === 'status' ? 'Status' : 'State';
+  menu.setAttribute('aria-label', `${columnLabel} filter`);
 
   const search = document.createElement('input');
   search.type = 'search';
   search.className = 'column-filter-search';
   search.placeholder = 'Search values';
-  search.setAttribute('aria-label', `Search ${column === 'name' ? 'Full Name' : 'State'} values`);
+  search.setAttribute('aria-label', `Search ${columnLabel} values`);
   menu.appendChild(search);
 
   const selectAllLabel = document.createElement('label');
@@ -436,15 +455,20 @@ function openColumnFilter(column, trigger) {
   clear.type = 'button';
   clear.textContent = 'Clear Filter';
   clear.addEventListener('click', () => {
-    columnFilters[column] = null;
-    draw();
+    columnFilterDraft[column] = null;
     syncColumnFilterMenu();
   });
   const done = document.createElement('button');
   done.type = 'button';
   done.className = 'column-filter-done';
   done.textContent = 'Done';
-  done.addEventListener('click', closeColumnFilter);
+  done.addEventListener('click', () => {
+    columnFilters[column] = columnFilterDraft[column] === null
+      ? null
+      : new Set(columnFilterDraft[column]);
+    closeColumnFilter();
+    draw();
+  });
   actions.appendChild(clear);
   actions.appendChild(done);
   menu.appendChild(actions);
@@ -488,16 +512,50 @@ function draw() {
   });
   renderSelectedStateDetails();
   const data = filteredRows();
+  const departmentGroups = new Map();
+  data.forEach(row => {
+    if (!departmentGroups.has(row.name)) departmentGroups.set(row.name, []);
+    departmentGroups.get(row.name).push(row);
+  });
+  const departments = [...departmentGroups.entries()];
+  const sumField = (records, field) => records.reduce((total, row) => total + (row[field] ?? 0), 0);
+  const sumUniqueWooTax = records => {
+    const totals = new Map();
+    records.forEach(row => {
+      if (row.tot != null && !totals.has(row.no)) totals.set(row.no, row.tot);
+    });
+    return [...totals.values()].reduce((total, amount) => total + amount, 0);
+  };
   const filterHeader = (column, label) =>
     `<div class="column-filter-heading"><span>${label}</span><button class="column-filter-trigger${columnFilters[column] === null ? '' : ' active'}" type="button" data-column-filter="${column}" aria-label="Filter ${label}" aria-expanded="${openFilter === column}"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 3h12L9.5 8.2v4.3l-3 1.5V8.2L2 3z" fill="currentColor"/></svg></button></div>`;
-  let h = `<table><thead><tr><th>Order No</th><th>Num</th><th>${filterHeader('name', 'Full Name')}</th><th class="n">Sum of Amount</th><th>${filterHeader('state', 'State')}</th><th class="n">Tax (Order Total)</th><th class="n">Diff</th><th>Status</th></tr></thead><tbody>`;
-  data.forEach(r => {
-    const bad = isBad(r);
-    const mappingMismatch = isMappingMismatch(r);
-    const rowClass = [bad && 'bad', mappingMismatch && 'mapping-mismatch'].filter(Boolean).join(' ');
-    h += `<tr${rowClass ? ` class="${rowClass}"` : ''}><td>${esc(r.no)}</td><td>${esc(r.num)}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="n">${f2(r.amt)}</td><td>${esc(r.state)}</td><td class="n">${f2(r.tot)}</td><td class="n d">${f2(r.diff)}</td><td>${!r.state ? 'Not Found in QB' : bad ? 'Unmatched' : 'Matched'}</td></tr>`;
-  });
-  $('out').innerHTML = h + '</tbody></table>' + (data.length ? '' : '<div class="empty">No rows</div>');
+  let h = `<table><thead><tr><th>Order No</th><th>Num</th><th>${filterHeader('name', 'Full Name')}</th><th class="n">Sum of Amount</th><th>${filterHeader('state', 'Woo State')}</th><th class="n">Woo Tax</th><th class="n">Diff</th><th>${filterHeader('status', 'Status')}</th></tr></thead><tbody>`;
+  if (groupByDepartment) {
+    departments.forEach(([department, entries], departmentIndex) => {
+      const collapsed = collapsedDepartments.has(department);
+      const entryLabel = `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`;
+      h += `<tr class="department-subtotal" data-department-index="${departmentIndex}" aria-expanded="${!collapsed}" role="button" tabindex="0"><td colspan="3"><span class="department-chevron">${collapsed ? '▸' : '▾'}</span>${esc(department || '(Blanks)')}<span class="department-count">${entryLabel}</span></td><td class="n">${f2(sumField(entries, 'amt'))}</td><td></td><td class="n">${f2(sumField(entries, 'tot'))}</td><td class="n">${f2(sumField(entries, 'diff'))}</td><td></td></tr>`;
+      entries.forEach(r => {
+        const bad = isBad(r);
+        const mappingMismatch = isMappingMismatch(r);
+        const rowClass = [bad && 'bad', mappingMismatch && 'mapping-mismatch'].filter(Boolean).join(' ');
+        const rowAttributes = [rowClass && `class="${rowClass}"`, collapsed && 'hidden'].filter(Boolean).join(' ');
+        h += `<tr${rowAttributes ? ` ${rowAttributes}` : ''}><td>${esc(r.no)}</td><td>${esc(r.num)}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="n">${f2(r.amt)}</td><td>${esc(r.state)}</td><td class="n">${f2(r.tot)}</td><td class="n d">${f2(r.diff)}</td><td>${statusFor(r)}</td></tr>`;
+      });
+    });
+    const totalLabel = `${data.length} ${data.length === 1 ? 'entry' : 'entries'}`;
+    const grandTax = sumUniqueWooTax(data);
+    const grandDiff = Math.round((sumField(data, 'amt') - grandTax) * 100) / 100;
+    h += `</tbody><tfoot><tr class="grand-total"><td colspan="3">Grand Total<span class="department-count">${totalLabel}</span></td><td class="n">${f2(sumField(data, 'amt'))}</td><td></td><td class="n">${f2(grandTax)}</td><td class="n">${f2(grandDiff)}</td><td></td></tr></tfoot></table>`;
+  } else {
+    data.forEach(r => {
+      const bad = isBad(r);
+      const mappingMismatch = isMappingMismatch(r);
+      const rowClass = [bad && 'bad', mappingMismatch && 'mapping-mismatch'].filter(Boolean).join(' ');
+      h += `<tr${rowClass ? ` class="${rowClass}"` : ''}><td>${esc(r.no)}</td><td>${esc(r.num)}</td><td class="nm" title="${esc(r.name)}">${esc(r.name)}</td><td class="n">${f2(r.amt)}</td><td>${esc(r.state)}</td><td class="n">${f2(r.tot)}</td><td class="n d">${f2(r.diff)}</td><td>${statusFor(r)}</td></tr>`;
+    });
+    h += '</tbody></table>';
+  }
+  $('out').innerHTML = h + (data.length ? '' : '<div class="empty">No rows</div>');
 }
 function renderStateErrorSummary() {
   const counts = new Map();
@@ -552,6 +610,7 @@ function render(data) {
   selectedErrorState = null;
   columnFilters.name = null;
   columnFilters.state = null;
+  columnFilters.status = null;
   closeColumnFilter();
   const prev = $('st').value, states = [...new Set(data.map(r => r.state).filter(Boolean))].sort();
   $('st').innerHTML = '<option value="">All states</option>' + states.map(s => `<option>${esc(s)}</option>`).join('') +
@@ -567,9 +626,30 @@ function render(data) {
 }
 $('st').onchange = draw;
 $('full-name-filter').oninput = draw;
+$('group-by-department').addEventListener('change', e => {
+  groupByDepartment = e.target.checked;
+  draw();
+});
 $('out').addEventListener('click', e => {
+  const subtotal = e.target.closest('.department-subtotal');
+  if (subtotal) {
+    const department = [...new Set(filteredRows().map(row => row.name))][Number(subtotal.dataset.departmentIndex)];
+    if (department !== undefined) {
+      if (collapsedDepartments.has(department)) collapsedDepartments.delete(department);
+      else collapsedDepartments.add(department);
+      draw();
+    }
+    return;
+  }
   const trigger = e.target.closest('[data-column-filter]');
   if (trigger) openColumnFilter(trigger.dataset.columnFilter, trigger);
+});
+$('out').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const subtotal = e.target.closest('.department-subtotal');
+  if (!subtotal) return;
+  e.preventDefault();
+  subtotal.click();
 });
 document.addEventListener('pointerdown', e => {
   if (!filterMenu || filterMenu.contains(e.target) || e.target.closest('[data-column-filter]')) return;
@@ -596,6 +676,7 @@ $('state-error-list').addEventListener('click', e => {
   $('full-name-filter').value = '';
   columnFilters.name = null;
   columnFilters.state = null;
+  columnFilters.status = null;
   closeColumnFilter();
   document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.toggle('selected', tab.dataset.filter === filterTab));
   draw();

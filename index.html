@@ -29,8 +29,11 @@
   .filter-tab.selected span{color:var(--green);font-weight:700}
   .state-error-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .state-error-summary b{font-size:13px}
-  .group-department-toggle{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap;cursor:pointer}
-  .group-department-toggle input{margin:0;accent-color:var(--green)}
+  .group-department-toggle{display:flex;align-items:center;gap:10px;color:var(--green);font-size:17px;font-weight:600;white-space:nowrap;cursor:pointer}
+  #download-je{margin-left:auto;background:var(--green);color:white;border:0;border-radius:7px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer}
+  #download-je:hover{filter:brightness(.9)}
+  #download-je:disabled{opacity:.5;cursor:wait}
+  .group-department-toggle input{width:22px;height:22px;cursor:pointer;margin:0;accent-color:var(--green)}
   #state-error-list{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .state-error-state{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#ffffff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
   .state-error-state:hover{border-color:var(--green);background:var(--green-soft);color:var(--green)}
@@ -159,7 +162,10 @@
     <div class="state-error-summary">
       <b>State-wise Error Summary</b>
       <div id="state-error-list"></div>
+    </div>
+    <div class="state-error-summary">
       <label class="group-department-toggle"><input type="checkbox" id="group-by-department">Group By Department</label>
+      <button type="button" id="download-je" title="Export all wrong departments across all filters">Download JE</button>
     </div>
     <div class="state-error-details" id="state-error-details" hidden aria-live="polite">
       <div class="state-error-details-heading" id="selected-state-error-count"></div>
@@ -275,19 +281,89 @@ $('nav-states').addEventListener('click', () => {
   $('nav-reconciliation').classList.remove('on');
 });
 
+function monthEnd(value, date1904) {
+  let year, month, day;
+  if (typeof value === 'number') {
+    const date = XLSX.SSF.parse_date_code(value, {date1904});
+    if (!date) return '';
+    ({y: year, m: month, d: day} = date);
+  } else {
+    const parts = String(value).trim().match(/^(\d{1,4})[-/](\d{1,2})[-/](\d{1,4})$/);
+    if (!parts) return '';
+    const [a,b,c] = parts.slice(1).map(Number);
+    [year,month,day] = parts[1].length === 4 ? [a,b,c] : [c,a,b];
+  }
+  const end = new Date(Date.UTC(year, month, 0));
+  if (year < 1900 || year > 9999 || month < 1 || month > 12 || day < 1 || day > end.getUTCDate()) return '';
+  return end.toISOString().slice(0,10);
+}
+
+function downloadJE() {
+  // Keep each destination's offset together, even if it also appears as a source.
+  const periods = new Map();
+  for (const r of rows) {
+    if (!isMappingMismatch(r)) continue;
+    if (!r.end || !r.name || r.name.includes(';') || r.invalidAmount) {
+      alert('Check the QuickBooks date, account and Book Amount for order #' + r.no + ' before exporting.');
+      return;
+    }
+    const target = stateAccounts.get(r.state.toUpperCase());
+    const source = [...stateAccounts.values()].find(account =>
+      norm(account.split(':').pop()) === norm(r.name)) || r.name;
+    if (!periods.has(r.end)) periods.set(r.end, new Map());
+    const groups = periods.get(r.end);
+    if (!groups.has(target)) groups.set(target, new Map());
+    const amounts = groups.get(target);
+    amounts.set(source, (amounts.get(source) || 0) + Math.round(r.amt * 100));
+  }
+
+  const book = XLSX.utils.book_new();
+  for (const end of [...periods.keys()].sort()) {
+    const lines = [['ACCOUNT','DEBITS','CREDITS','DESCRIPTION','NAME','STORE']];
+    const post = (account, cents) => {
+      if (cents) lines.push([account, cents > 0 ? cents / 100 : null,
+        cents < 0 ? -cents / 100 : null, 'Sales tax adjustment ' + end, '', '']);
+    };
+    for (const [target, amounts] of periods.get(end)) {
+      let total = 0;
+      for (const [source, cents] of amounts) {
+        post(source, cents);
+        total += cents;
+      }
+      post(target, -total);
+    }
+    if (lines.length === 1) continue;
+    const sheet = XLSX.utils.aoa_to_sheet(lines);
+    sheet['!cols'] = [80,14,14,36,16,16].map(wch => ({wch}));
+    for (let i = 2; i <= lines.length; i++) {
+      for (const col of ['B','C']) if (sheet[col+i]) sheet[col+i].z = '0.00';
+    }
+    XLSX.utils.book_append_sheet(book, sheet, periods.size === 1 ? 'File' : end);
+  }
+  if (!book.SheetNames.length) return alert('No wrong-department amounts with a mapped state to export.');
+  const dates = [...periods.keys()].sort();
+  const range = dates.length === 1 ? dates[0] : dates[0] + '_to_' + dates.at(-1);
+  XLSX.writeFile(book, 'JE_' + range + '.xls', {bookType:'biff8'});
+}
+$('download-je').addEventListener('click', downloadJE);
+
 // QBO transaction report: skip titles/section rows; keep rows whose Num holds "...Order#12345"
 function parseQbo(rows) {
   const h = rows.findIndex(r => r.some(c => norm(c) === 'transaction date'));
   if (h < 0) return [];
   const H = rows[h].map(norm), iN = H.indexOf('num'), iA = H.indexOf('account name'), iM = H.indexOf('amount');
+  const dateIndex = H.indexOf('transaction date');
   const g = new Map();
   rows.slice(h + 1).forEach(r => {
     const m = String(r[iN] ?? '').match(/^(.*?)#\s*(\d+)/);
     if (!m) return;
     const name = String(r[iA] ?? '').trim();
-    const groupKey = JSON.stringify([m[2], name]);
-    const o = g.get(groupKey) || {no: m[2], num: m[1].trim(), name, amt: 0};
-    o.amt += num(r[iM]) || 0;
+    const end = monthEnd(r[dateIndex], rows.date1904);
+    const groupKey = JSON.stringify([m[2], name, end]);
+    const o = g.get(groupKey) || {no: m[2], num: m[1].trim(), name, end, amt: 0};
+    const amount = num(r[iM]);
+    if (!Number.isFinite(amount)) o.invalidAmount = true;
+    else o.amt += amount;
     g.set(groupKey, o);
   });
   return [...g.values()];
@@ -303,7 +379,7 @@ function reconcile(qboRows, wooRows) {
   return parseQbo(qboRows).map(q => {
     const w = woo.get(q.no), amt = Math.round(q.amt * 100) / 100, tot = w ? num(w[iT]) : null;
     return {
-      no: q.no, num: q.num, name: q.name, amt,
+      ...q, amt,
       state: w ? (String(w[iS] ?? '').trim() || String(w[iB] ?? '').trim()) : '', tot,
       diff: tot != null ? Math.round((amt - tot) * 100) / 100 : null
     };
@@ -682,15 +758,26 @@ $('state-error-list').addEventListener('click', e => {
   draw();
 });
 
-const read = f => new Promise(res => {
-  const fr = new FileReader();
-  fr.onload = e => { const wb = XLSX.read(e.target.result, {type: 'array'}); res(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''})); };
-  fr.readAsArrayBuffer(f);
-});
+async function read(file) {
+  const wb = XLSX.read(await file.arrayBuffer(), {type: 'array'});
+  const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''});
+  data.date1904 = !!wb.Workbook?.WBProps?.date1904;
+  return data;
+}
+let currentUpload = 0;
 async function run() {
+  const upload = ++currentUpload;
+  $('download-je').disabled = true;
   if (!$('f1').files[0] || !$('f2').files[0]) return;
-  render(reconcile(await read($('f1').files[0]), await read($('f2').files[0])));
-  $('res').scrollIntoView({behavior: 'smooth', block: 'start'});
+  try {
+    const [qbo, woo] = await Promise.all([read($('f1').files[0]), read($('f2').files[0])]);
+    if (upload !== currentUpload) return;
+    render(reconcile(qbo, woo));
+    $('download-je').disabled = false;
+    $('res').scrollIntoView({behavior: 'smooth', block: 'start'});
+  } catch (error) {
+    if (upload === currentUpload) alert('Unable to read the reports. Check both files and try again.');
+  }
 }
 $('f1').onchange = $('f2').onchange = run;
 ['1','2'].forEach(n => $('f' + n).addEventListener('change', e => { const f = e.target.files[0]; $('s' + n).textContent = f ? f.name : 'No file uploaded'; $('s' + n).className = 'st' + (f ? ' ok' : ''); }));

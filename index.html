@@ -319,12 +319,12 @@ function downloadJE() {
 
   const book = XLSX.utils.book_new();
   for (const end of [...periods.keys()].sort()) {
-    const lines = [['ACCOUNT','DEBITS','CREDITS','DESCRIPTION','NAME','STORE','DATE']];
+    const lines = [['Date','ACCOUNT','DEBITS','CREDITS','DESCRIPTION','NAME','STORE']];
     // Excel's 1900 calendar includes a fictitious leap day.
     const dateSerial = Date.parse(end) / 86400000 + (end < '1900-03-01' ? 25568 : 25569);
     const post = (account, cents) => {
-      if (cents) lines.push([account, cents > 0 ? cents / 100 : null,
-        cents < 0 ? -cents / 100 : null, 'Sales tax adjustment ' + end, '', '', dateSerial]);
+      if (cents) lines.push([dateSerial, account, cents > 0 ? cents / 100 : null,
+        cents < 0 ? -cents / 100 : null, 'Sales tax adjustment ' + end, '', '']);
     };
     for (const [target, amounts] of periods.get(end)) {
       let total = 0;
@@ -336,10 +336,10 @@ function downloadJE() {
     }
     if (lines.length === 1) continue;
     const sheet = XLSX.utils.aoa_to_sheet(lines);
-    sheet['!cols'] = [80,14,14,36,16,16,14].map(wch => ({wch}));
+    sheet['!cols'] = [14,80,14,14,36,16,16].map(wch => ({wch}));
     for (let i = 2; i <= lines.length; i++) {
-      sheet['G'+i].z = 'yyyy-mm-dd';
-      for (const col of ['B','C']) if (sheet[col+i]) sheet[col+i].z = '0.00';
+      sheet['A'+i].z = 'mm/dd/yyyy';
+      for (const col of ['C','D']) if (sheet[col+i]) sheet[col+i].z = '0.00';
     }
     XLSX.utils.book_append_sheet(book, sheet, periods.size === 1 ? 'File' : end);
   }
